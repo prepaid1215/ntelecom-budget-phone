@@ -1,0 +1,194 @@
+---
+import HomePlanFinder from "./HomePlanFinder.astro";
+import BenefitOffer from "./BenefitOffer.astro";
+import { toPublicPath } from "../lib/site-config.js";
+import { benefitById } from "../lib/catalog.js";
+const { model, targets }=Astro.props;
+const plans=model.matched;
+const won=n=>n.toLocaleString("ko-KR")+"원";
+const chosen=(net,gb)=>plans.filter(p=>p.network===net&&p.data_gb===gb).sort((a,b)=>a.monthly_price-b.monthly_price)[0];
+const featured=[chosen("L",7),chosen("K",7),chosen("K",15),chosen("L",15)].filter(Boolean);
+const benefitInfo=Object.fromEntries((model.benefits||[]).map(b=>[b.id,b]));
+const shortId=p=>p.id.replace("ntelecom-k-","").replace("ntelecom-l-","");
+const planPath=p=>toPublicPath("/plans/"+p.network.toLowerCase()+"/item/"+shortId(p)+"/");
+const cards=featured.map(p=>{
+  const b=benefitInfo[(p.benefit_ids||[])[0]];
+  return {
+    id:p.id,name:p.name.replace("앤텔레콤 ","").replace(/^([KL])망\s*/,"$1망 "),net:p.network,price:p.monthly_price,
+    dataText:p.data_gb ? (p.daily_data_gb ? p.data_gb+"GB + 매일 "+p.daily_data_gb+"GB" : p.data_gb+"GB") : p.daily_data_gb ? "매일 "+p.daily_data_gb+"GB" : "-",
+    extra:p.monthly_extra_data_gb ? "매월 "+p.monthly_extra_data_gb+"GB 추가(24개월)" : "",
+    speed:p.after_speed ? "소진 후 최대 "+p.after_speed : "",calls:p.calls,sms:p.sms,
+    benefit:b ? b.name : "",benefitValue:b ? b.value : "",promo:!!p.promo_on,path:planPath(p)
+  };
+});
+const promoPlans=plans.filter(p=>p.promo_on && p.monthly_extra_data_gb);
+const promoEnd=promoPlans.map(p=>p.promotion?.end_date).filter(Boolean).sort()[0];
+const promoEndText=promoEnd ? promoEnd.replace(/^(\d{4})-(\d{2})-(\d{2})$/,(_,y,m,d)=>y+"년 "+Number(m)+"월 "+Number(d)+"일") : "";
+const promoGb=promoPlans[0]?.monthly_extra_data_gb;
+const promoEnds=Object.fromEntries(promoPlans.filter(p=>p.promotion?.end_date).map(p=>[p.id,p.promotion.end_date]));
+const millie=benefitById("benefit-millie");
+const otherBenefits=(model.benefits||[]).filter(b=>b.id!=="benefit-millie");
+const benefitPath=b=>toPublicPath("/benefits/"+b.id.replace("benefit-","")+"/");
+// Single source of truth for all advertising hero messages.
+const heroes={
+  default:["알뜰폰, 어렵게 생각하지 마세요.","요금제부터 골라보세요.","약정 없이 필요한 만큼. 신규가입부터 번호이동까지 온라인으로 신청하세요."],
+  contract:["약정은 끝났는데,","통신비는 왜 그대로?","휴대폰은 그대로 쓰고 요금제만 바꾸세요."],
+  habit:["마지막으로 요금제를","바꾼 게 언제인가요?","지금 사용하는 휴대폰에 맞는 요금제를 찾아보세요."],
+  device:["휴대폰은 아직","쓸 만하잖아요.","새 휴대폰을 알아보기 전에 요금제부터 바꿔보세요."],
+  hesitate:["알뜰폰으로 바꿀까?","생각만 몇 달째.","쓰던 휴대폰, 쓰던 번호 그대로 온라인 개통."],
+  business:["개인번호, 아직도","업무에 쓰세요?","개인생활과 업무를 분리하는 알뜰폰."],
+  newphone:["휴대폰은 준비됐는데,","요금제는 아직인가요?","필요한 요금제를 고르고 온라인으로 개통하세요."]
+};
+---
+<div class="sh lp" data-start-home data-lp="contract-end" data-ad-variant="default">
+  <div class="sh-main">
+    <section class="sh-hero sh-hero-home" id="start-choices">
+      <div class="sh-hero-inner sh-home-hero-grid">
+        <div class="sh-home-copy">
+          <span class="sh-home-eyebrow">앤텔레콤 알뜰폰 · KT망 / LG U+망</span>
+          <h1><span data-hero-line1>{heroes.default[0]}</span><br/><em data-hero-line2>{heroes.default[1]}</em></h1>
+          <p data-hero-description>{heroes.default[2]}</p>
+          <script define:vars={{heroes}}>
+            (function(){
+              const lp=document.querySelector('[data-lp="contract-end"]');
+              if(!lp)return;
+              const requested=new URLSearchParams(location.search).get("ad")||"default";
+              const key=Object.prototype.hasOwnProperty.call(heroes,requested)?requested:"default";
+              const copy=heroes[key];
+              lp.dataset.adVariant=key;
+              lp.querySelector("[data-hero-line1]").textContent=copy[0];
+              lp.querySelector("[data-hero-line2]").textContent=copy[1];
+              lp.querySelector("[data-hero-description]").textContent=copy[2];
+            })();
+          </script>
+          <div class="lp-join-types" aria-label="가입 유형 안내">
+            <div><strong>번호이동</strong><small>쓰던 번호 그대로</small></div>
+            <div><strong>신규가입</strong><small>필요한 번호 개통</small></div>
+          </div>
+          {promoGb && promoEnd && <a class="sh-usim-cta lp-promo" data-promo-end={promoEnd} href="#lp-plans"><span>+{promoGb}GB</span><strong>K망 요금제 매월 데이터 {promoGb}GB 추가<small>개통 후 24개월 제공 · {promoEndText}까지 · 대상 요금제 한정</small></strong><b aria-hidden="true">›</b></a>}
+          <div class="sh-home-actions">
+            <a class="sh-home-primary" href="#lp-plans">나에게 맞는 요금제 보기</a>
+            <a class="sh-home-secondary" href="#lp-apply">개통 신청</a>
+          </div>
+        </div>
+        <div class="sh-home-art"><img src={toPublicPath("/images/hero-mobile.webp")} width="1000" height="750" alt="스마트폰과 유심, 요금제 및 제휴 혜택을 표현한 일러스트" decoding="async" fetchpriority="high"/></div>
+      </div>
+    </section>
+    <section class="pf pf-home lp-plans" id="lp-plans">
+      <div class="pf-tools"><div class="wrap">
+        <div class="sh-head"><div><h2>나에게 맞는 요금제</h2><p>데이터와 통화량을 비교해 보세요. 월 기본료는 부가세 포함입니다.</p></div></div>
+        <div class="pf-list">
+          {cards.map(p=><article class="pf-card" data-lp-plan={p.id}>
+            <div class="pf-tags"><span class="pf-tag is-net">{p.net==="K"?"KT망":"LG U+망"}</span>{p.benefit && <span class="pf-tag is-benefit">{p.benefit}</span>}<span class="pf-tag">무약정</span>{p.promo && <span class="pf-tag is-promo">프로모션</span>}</div>
+            <h3>{p.name}</h3>
+            <dl class="pf-spec"><div><dt>데이터</dt><dd>{p.dataText}{p.extra&&<span data-lp-extra> · {p.extra}</span>}</dd></div>{p.speed && <div><dt>속도</dt><dd>{p.speed}</dd></div>}<div><dt>통화</dt><dd>{p.calls}</dd></div><div><dt>문자</dt><dd>{p.sms}</dd></div></dl>
+            <div class="pf-price"><div class="pf-price-main"><small>월 기본료</small><strong>{won(p.price)}</strong></div></div>
+            {p.benefitValue && <p class="pf-benefit">{p.benefitValue}</p>}
+            <div class="pf-actions"><a class="pf-btn" href={p.path}>자세히 보기</a><a class="pf-btn is-primary" href={targets[p.net]} data-outbound data-billing="postpaid" data-network={p.net==="K"?"kt":"lg"} data-plan={p.id} data-location="lp_recommended">이 요금제로 개통하기</a></div>
+          </article>)}
+        </div>
+        <p class="lp-plan-hint">신청 화면에서 신규가입 또는 번호이동을 선택하고, 카드에 표시된 상품명을 다시 선택해 주세요.</p>
+      </div></div>
+    </section>
+    <details id="postpaid-plans" class="sh-catalog sh-plan-details">
+      <summary><span><strong>원하는 조건으로 요금제 더 찾기</strong><small>전체 {plans.length}개 · 가격·데이터·통신망·혜택별 검색</small></span><span class="sh-plan-expand-icon" aria-hidden="true">⌄</span></summary>
+      <HomePlanFinder model={model} mode="start" outboundLinks={targets}/>
+    </details>
+    <section class="sh-section sh-soft" id="start-benefits">
+      <div class="sh-wrap">
+        <div class="sh-head"><div><h2>요금제에 포함된 제휴 혜택</h2><p>KT망 혜택 요금제를 유지하는 동안 제공됩니다. 지급 조건은 혜택별 안내를 확인하세요.</p></div><a href={toPublicPath("/benefits/")}>혜택 자세히 보기 ›</a></div>
+        <div class="lp-benefits">{millie && <BenefitOffer benefit={millie}/>}<div class="link-list lp-benefit-list">{otherBenefits.map(b=><a href={benefitPath(b)}><span><strong>{b.name}</strong><small>{b.value}</small></span><b aria-hidden="true">›</b></a>)}</div></div>
+      </div>
+    </section>
+    <section class="sh-section" id="start-usim">
+      <div class="sh-wrap">
+        <div class="sh-head"><div><h2>유심 또는 eSIM으로 개통</h2><p>eSIM을 지원하는 휴대폰이라면 실물 유심을 구매하지 않고도 신청할 수 있습니다.</p></div></div>
+        <article class="sh-usim lp-esim-offer"><div class="sh-usim-copy"><span>KT망 · LG U+망 후불</span><h3>유심 구매 없이 eSIM 개통</h3><strong>2,750원</strong><p>eSIM 발급비는 후청구됩니다. 지원 단말기와 가입 가능 회선에 한해 신청할 수 있습니다.</p><small>신청 중 eSIM 선택 가능 여부를 확인해 주세요.</small></div></article>
+        <div class="sh-two">
+          <article class="sh-usim"><figure class="sh-usim-product"><img src={toPublicPath("/images/usim/baro-usim.webp")} width="560" height="700" loading="lazy" decoding="async" alt="KT 바로유심 실물 패키지"/></figure><div class="sh-usim-copy"><span>KT망</span><h3>KT 바로유심</h3><strong>8,800원</strong><p>CU·GS25·세븐일레븐·이마트24 등에서 구매할 수 있습니다.</p><small>유심번호 숫자 19자리(F 제외)</small></div></article>
+          <article class="sh-usim"><figure class="sh-usim-product"><img src={toPublicPath("/images/usim/onechip.webp")} width="560" height="560" loading="lazy" decoding="async" alt="LG U+ 모두의 원칩 실물 패키지"/></figure><div class="sh-usim-copy"><span>LG U+망</span><h3>LG 모두의 원칩</h3><strong>8,800원</strong><p>이마트24·스토리웨이 등에서 구매할 수 있습니다.</p><small>모델코드 5자리 + 일련번호 8자리</small></div></article>
+        </div>
+        <div class="sh-faq lp-esim"><details><summary>eSIM으로 개통할 수 있나요?</summary><p>휴대폰 전화 앱에서 *#06#을 눌러 EID를 확인하거나 설정에서 eSIM 지원 여부를 확인할 수 있습니다. 기기 및 회선 조건에 따라 신청 가능 여부가 달라질 수 있습니다.</p></details></div>
+      </div>
+    </section>
+    <section class="sh-section sh-soft" id="start-steps">
+      <div class="sh-wrap">
+        <div class="sh-head"><div><h2>온라인 개통, 이렇게 진행돼요</h2><p>쓰던 번호를 유지하려면 번호이동, 별도 번호가 필요하면 신규가입을 선택하세요.</p></div></div>
+        <div class="sh-steps lp-steps"><div><b>01</b><strong>요금제 고르기</strong><p>사용할 통신망과 요금제를 선택하세요.</p></div><div><b>02</b><strong>온라인 신청</strong><p>가입유형 선택 후 본인인증, 유심 또는 eSIM 등록을 진행하세요.</p></div><div><b>03</b><strong>개통 완료</strong><p>요금제와 납부정보를 입력하고 개통 완료 안내를 확인하세요.</p></div></div>
+        <div class="sh-faq lp-esim">
+          <details><summary>개통 준비물과 자세한 신청 순서</summary><p>본인 명의 신분증, 본인인증 수단, 유심 또는 지원되는 eSIM 단말기 정보, 요금 납부정보가 필요합니다.</p><p>안면인증 → 간편인증 → 유심 등록 → 사전체크 → 요금제 선택 → 청구지·납부정보 입력 → 개통 완료. 번호이동은 추가로 ARS 및 문자 확인 등 동의 절차가 진행될 수 있습니다. 공식 화면 안내에 따라 진행해 주세요.</p></details>
+          <details><summary>번호이동 전 확인할 사항</summary><ul class="lp-checks"><li>기존 회선은 먼저 해지하지 마세요. 번호이동이 완료되면 기존 회선은 해지됩니다.</li><li>미납이나 최근 가입·번호이동 등으로 신청이 제한될 수 있습니다.</li><li>기존 약정 위약금, 결합할인 변동 및 남은 단말 할부금은 번호이동 전 확인해 주세요.</li></ul></details>
+        </div>
+      </div>
+    </section>
+    <section class="sh-hero lp-apply" id="lp-apply"><div class="sh-hero-inner">
+      <span class="sh-pill">앤텔레콤 공식 온라인 신청</span><h2>원하는 통신망으로<br/><em>온라인 개통을 시작하세요</em></h2><p>신청 화면에서 신규가입 또는 번호이동을 선택할 수 있습니다.</p>
+      <div class="sh-main-buttons"><a class="sh-btn sh-kt" href={targets.K} data-outbound data-billing="postpaid" data-network="kt" data-location="lp_apply">KT 개통하기</a><a class="sh-btn sh-lg" href={targets.L} data-outbound data-billing="postpaid" data-network="lg" data-location="lp_apply">LG 개통하기</a></div>
+      <a class="sh-usim-cta" href="#start-usim"><span>USIM</span><strong>유심이 없으신가요? 구매처 확인</strong><b aria-hidden="true">›</b></a>
+    </div></section>
+  </div>
+</div>
+<script define:vars={{promoEnds}}>
+  const catalog=document.getElementById("postpaid-plans");
+  if(catalog){
+    const openCatalog=()=>{catalog.open=true;};
+    if(location.hash==="#postpaid-plans")openCatalog();
+    document.querySelectorAll('a[href="#postpaid-plans"]').forEach(link=>link.addEventListener("click",openCatalog));
+    window.addEventListener("hashchange",()=>{if(location.hash==="#postpaid-plans")openCatalog();});
+  }
+  const lp=document.querySelector('[data-lp="contract-end"]');
+  if(lp){
+    const expired=end=>end && Date.now()>=Date.parse(end+"T00:00:00+09:00")+86400000;
+    const refresh=()=>{
+      lp.querySelectorAll('[data-promo-end]').forEach(el=>{if(expired(el.dataset.promoEnd))el.hidden=true;});
+      lp.querySelectorAll('.pf-card').forEach(card=>{
+        const apply=card.querySelector('a[data-plan]');
+        if(apply && apply.textContent.trim()==="신청하기")apply.textContent="이 요금제로 개통하기";
+        const id=card.dataset.lpPlan || apply?.dataset.plan;
+        if(!Object.prototype.hasOwnProperty.call(promoEnds,id)||!expired(promoEnds[id]))return;
+        card.querySelectorAll('.is-promo,[data-lp-extra]').forEach(el=>el.remove());
+        const data=card.querySelector('.pf-spec dd');
+        if(data){const clean=data.textContent.replace(/\s*·\s*매월\s*\d+GB\s*추가\(24개월\)/g,"");if(clean!==data.textContent)data.textContent=clean;}
+      });
+    };
+    refresh();
+    const finder=lp.querySelector('[data-finder-list]');
+    if(finder)new MutationObserver(refresh).observe(finder,{childList:true,subtree:true});
+    window.addEventListener('pageshow',refresh);
+    document.addEventListener('visibilitychange',()=>{if(!document.hidden)refresh();});
+    setInterval(refresh,60000);
+  }
+</script>
+<style is:global>
+  .lp [data-promo-end][hidden]{display:none!important}
+  .lp .lp-join-types{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;margin-top:16px;max-width:560px}
+  .lp .lp-join-types>div{border:1px solid #F1D7E2;background:white;border-radius:10px;padding:12px;text-align:center}
+  .lp .lp-join-types strong,.lp .lp-join-types small{display:block}
+  .lp .lp-join-types small,.lp .lp-plan-hint{font-size:13px;color:#625d68}
+  .lp .lp-plan-hint{margin:12px 0 0;line-height:1.6}
+  .lp .lp-esim-offer{margin-bottom:15px}
+  .lp .lp-steps{grid-template-columns:repeat(3,minmax(0,1fr))}
+  .lp .lp-promo{max-width:560px;margin:22px 0 0;font-size:15px}
+  .lp .lp-promo>span:first-child{font-size:11px}
+  .lp .lp-promo strong small{display:block;margin-top:4px;color:#625d68;font-size:12px;font-weight:500}
+  .lp .lp-plans .pf-tools{border-top:0}
+  .lp .lp-plans .sh-head{margin-bottom:18px}
+  .lp .lp-benefits{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.3fr);gap:18px;align-items:start}
+  .lp .lp-benefit-list{background:var(--page-bg);border:1px solid #F1D7E2;border-radius:18px;padding:0 18px}
+  .lp .lp-benefit-list a{align-items:center}
+  .lp .lp-benefit-list a:last-child{border-bottom:0}
+  .lp .lp-benefit-list span{display:grid;gap:3px;min-width:0}
+  .lp .lp-benefit-list small{color:#625d68;font-size:13px;font-weight:400}
+  .lp .lp-benefit-list b{color:var(--brand)}
+  .lp .lp-esim{margin-top:15px}
+  .lp .lp-checks{margin:18px 0 0;padding:16px 18px 16px 34px;border-radius:13px;background:var(--filter-bg);color:#4a4650;font-size:14px;line-height:1.7}
+  .lp .lp-apply{text-align:center}
+  .lp .lp-apply h2{margin:18px 0 0;font-size:clamp(25px,3vw,34px);line-height:1.3;letter-spacing:-.8px;word-break:keep-all}
+  .lp .lp-apply h2 em{font-style:normal;color:var(--brand)}
+  .lp .lp-apply .sh-usim-cta{max-width:530px}
+  @media(max-width:760px){
+    .lp .lp-benefits{grid-template-columns:1fr}
+    .lp .lp-promo{font-size:14px}
+    .lp .lp-steps{grid-template-columns:1fr}
+  }
+</style>
