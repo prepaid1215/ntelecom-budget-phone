@@ -1,0 +1,58 @@
+---
+import BaseLayout from "../../../layouts/BaseLayout.astro";
+import ContractEndLanding from "../../../components/ContractEndLanding.astro";
+import pages from "../../../data/generated-pages.json";
+import { buildModel } from "../../../lib/page-model.js";
+import { MIRROR_KT_URL, MIRROR_LG_URL, ntgoDestination } from "../../../lib/ntgo-targets.js";
+const model=buildModel(pages.find(p=>p.path==="/"));
+const targets={
+  K:ntgoDestination(process.env.START_KT_URL,MIRROR_KT_URL),
+  L:ntgoDestination(process.env.START_LG_URL,MIRROR_LG_URL)
+};
+const ga4Id=process.env.PUBLIC_GA4_MEASUREMENT_ID?.trim()||"";
+---
+<BaseLayout
+  title="앤텔레콤 알뜰폰 | KT·LG 요금제와 온라인 개통"
+  description="앤텔레콤 KT망·LG U+망 후불 요금제 비교, 제휴 혜택과 유심·eSIM 안내. 신규가입 또는 번호이동을 온라인으로 신청하세요."
+  index="noindex"
+  pagePath="/lp/contract-end/"
+  ctaSource="lp_contract_end"
+  breadcrumbs={[{name:"알뜰폰 가입 안내",path:"/lp/contract-end/"}]}
+  ogTitle="나에게 맞는 요금제, 앤텔레콤 알뜰폰"
+  ogDescription="KT망·LG U+망 요금제, 제휴 혜택, 유심·eSIM, 신규가입 및 번호이동 안내."
+>
+  <ContractEndLanding model={model} targets={targets}/>
+  {ga4Id && <script async is:inline src={"https://www.googletagmanager.com/gtag/js?id="+encodeURIComponent(ga4Id)}></script>}
+  <script define:vars={{ga4Id}}>
+    if(ga4Id){
+      window.dataLayer=window.dataLayer||[];
+      window.gtag=window.gtag||function(){window.dataLayer.push(arguments)};
+      window.gtag("js",new Date());
+      window.gtag("config",ga4Id);
+    }
+  </script>
+  <script is:inline>
+    (function(){
+      const root=document.querySelector("[data-site-shell]");if(!root)return;
+      const q=new URLSearchParams(location.search);
+      const clean=(value,max)=>String(value||"").replace(/[^a-zA-Z0-9_-]/g,"").slice(0,max);
+      const source=clean(q.get("utm_source")||q.get("from"),72)||"direct";
+      const campaign=clean(q.get("utm_campaign"),72)||"none";
+      const medium=clean(q.get("utm_medium"),72)||"none";
+      const creative=clean(q.get("utm_content"),100)||"none";
+      const variant=root.querySelector('[data-lp="contract-end"]')?.dataset.adVariant||"default";
+      const context={landing:"contract_end",traffic_source:source,campaign:campaign,medium:medium,creative:creative,ad_variant:variant};
+      function track(event,params){
+        if(typeof window.gtag==="function")window.gtag("event",event,{...context,...params,transport_type:"beacon"});
+      }
+      track("lp_view",{});
+      root.addEventListener("click",function(event){
+        const link=event.target.closest("a[data-outbound]");if(!link||!root.contains(link))return;
+        track("activation_outbound",{
+          plan_id:link.dataset.plan||"none",network:link.dataset.network||"unknown",
+          billing_type:link.dataset.billing||"postpaid",button_location:link.dataset.location||"plan_finder"
+        });
+      });
+    })();
+  </script>
+</BaseLayout>

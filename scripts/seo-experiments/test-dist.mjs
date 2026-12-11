@@ -22,13 +22,14 @@ test("every built HTML file has exactly one owner and every registered route is 
   const owners = new Map(registry.owners);
   owners.set("/404/", "existing");
   owners.set("/start/", "conversion");
+  owners.set("/lp/contract-end/", "conversion");
   owners.set("/guides/", "postpaid-guide-hub");
   for (const guide of postpaidGuides) owners.set(guide.path, "postpaid-A");
   const unowned = [...routes.keys()].filter(r => !owners.has(r));
   const unbuilt = [...owners.keys()].filter(r => !routes.has(r));
   assert.deepEqual(unowned, []);
   assert.deepEqual(unbuilt, []);
-  assert.equal(routes.size, generated.length + 2 + 1 + 1 + registry.pages.length + 1 + postpaidGuides.length);
+  assert.equal(routes.size, generated.length + 2 + 1 + 2 + registry.pages.length + 1 + postpaidGuides.length);
 });
 
 test("experiment routes are valid URLs (NFC, lowercase, no stray characters)", () => {
@@ -66,6 +67,8 @@ test("sitemap.xml = existing index pages + experiment index candidates only", ()
   }
   const noindexExperiment = registry.pages.filter(p => p.effectiveIndex !== "index").map(p => toSiteUrlFor(state, p.path));
   assert.ok(noindexExperiment.every(u => !locs.includes(u)));
+  assert.equal(meta(read("/lp/contract-end/")).robots, "noindex,follow");
+  assert.ok(!locs.includes(toSiteUrlFor(state, "/lp/contract-end/")));
 });
 
 test("robots.txt keeps noindex experiment pages crawlable (noindex must be seen to apply)", () => {
