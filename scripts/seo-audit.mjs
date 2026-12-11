@@ -31,7 +31,8 @@ const dedicatedSections=[
   {path:"/선불폰/",effectiveIndex:"index",pageType:"hub",priority:"P0"},
   {path:"/알뜰폰/",effectiveIndex:"index",pageType:"hub",priority:"P0"},
   {path:"/guides/",effectiveIndex:"index",pageType:"hub",priority:"P1"},
-  {path:"/start/",effectiveIndex:"noindex",pageType:"conversion",priority:"P0"}
+  {path:"/start/",effectiveIndex:"noindex",pageType:"conversion",priority:"P0"},
+  {path:"/lp/contract-end/",effectiveIndex:"noindex",pageType:"conversion",priority:"P0"}
 ];
 // SEO experiments A/C: every emitted route with its gate decision (src/lib/seo-experiments/registry.js).
 const experimentRegistry=buildExperimentRegistry();
